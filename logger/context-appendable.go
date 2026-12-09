@@ -1,6 +1,9 @@
 package logger
 
-import "fmt"
+import (
+	"encoding/json"
+	"fmt"
+)
 
 // AppendableContextualEntry describes a context to which information
 // can be appended. It implements ContextualEntry. It is also the default
@@ -85,4 +88,19 @@ func (e *AppendableContextualEntry) GetContext() interface{} {
 
 func (e *AppendableContextualEntry) GetLog() interface{} {
 	return e.Log
+}
+
+// MarshalJSON writes the entry as its log and its merged context, so a
+// logger that serialises the entry itself (Google) sends what a logger
+// calling GetLog and GetContext prints: each named context under its name.
+// Without it the context reached such a logger keyed by name only when
+// another logger had called GetContext on the same entry first.
+func (e *AppendableContextualEntry) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Context interface{}
+		Log     interface{}
+	}{
+		Context: e.GetContext(),
+		Log:     e.GetLog(),
+	})
 }
